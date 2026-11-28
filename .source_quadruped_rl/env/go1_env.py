@@ -1,28 +1,28 @@
-"""Gymnasium environment for Unitree Go1 locomotion in MuJoCo.
 
-Design choices (standard for learned quadruped locomotion):
 
-- Actions (12-dim, [-1, 1]): target joint-angle *offsets* around the standing
-  "home" pose, scaled by ACTION_SCALE and tracked by the model's built-in
-  position actuators (kp=100). Position control around a nominal stance is far
-  more trainable than raw torques.
-- Control at 50 Hz (10 physics substeps at dt=0.002).
-- Observations (45-dim, proprioception only -- nothing a real robot couldn't
-  measure): projected gravity (3), trunk linear velocity in body frame (3),
-  trunk angular velocity in body frame (3), joint positions relative to home
-  (12), joint velocities (12), previous action (12). Absolute world position
-  and height are deliberately excluded.
-- Episode ends early if the trunk falls below MIN_HEIGHT or tilts past
-  ~55 degrees; otherwise truncates at EPISODE_LENGTH control steps (20 s).
 
-The reward is a weighted sum of components defined in REWARD_WEIGHTS so that
-reward-shaping iterations (Phase 3) are explicit and diffable. Per-step
-component values are exposed in info["reward_components"].
 
-`queue_push(force_xy, duration_s)` applies an external force to the trunk
-during subsequent steps -- used for robustness evaluation and the interactive
-push-recovery demo.
-"""
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 from pathlib import Path
 
@@ -32,54 +32,54 @@ import numpy as np
 
 SCENE_XML = Path(__file__).parent / "assets" / "unitree_go1" / "scene.xml"
 
-PHYSICS_STEPS_PER_CTRL = 10  # 0.002 s * 10 = 50 Hz control
-CTRL_DT = 0.02               # s per control step
-EPISODE_LENGTH = 1000        # 20 s
-ACTION_SCALE = 0.3           # rad, offset range around home pose
-TARGET_HEIGHT = 0.27         # m, nominal standing trunk height
-MIN_HEIGHT = 0.18            # m, trunk height below this = fallen
-MAX_TILT_GZ = -0.6           # body-frame gravity z above this = tipped over
-AIR_TIME_TARGET = 0.2        # s, swing shorter than this is penalized
+PHYSICS_STEPS_PER_CTRL = 10  
+CTRL_DT = 0.02               
+EPISODE_LENGTH = 1000        
+ACTION_SCALE = 0.3           
+TARGET_HEIGHT = 0.27         
+MIN_HEIGHT = 0.18            
+MAX_TILT_GZ = -0.6           
+AIR_TIME_TARGET = 0.2        
 
-# Per-component observation noise sigmas (projected gravity, lin vel,
-# ang vel, joint pos, joint vel, prev action) -- roughly realistic IMU /
-# joint-encoder noise. Scaled by obs_noise_scale (0 = clean).
+
+
+
 OBS_NOISE_SIGMA = np.concatenate([
     np.full(3, 0.02), np.full(3, 0.05), np.full(3, 0.10),
     np.full(12, 0.005), np.full(12, 0.75), np.full(12, 0.0),
 ])
 
-# Random training pushes (domain randomization for recovery skills)
-PUSH_INTERVAL_STEPS = (150, 300)   # every 3-6 s
-PUSH_FORCE_RANGE_N = (20.0, 80.0)  # random direction, 0.2 s
-DUTY_EMA_ALPHA = 0.02              # ~1 s time constant at 50 Hz
 
-# Reward v3 (Phase 4 hardening). Weights are per-control-step.
-# v1 (Phase 2 baseline) produced a stable low crawl; v2 fixed posture but
-# learned a left-right asymmetric trot that was brittle to rightward pushes
-# and sensor noise -- see docs/reward_shaping.md for the iteration log.
+PUSH_INTERVAL_STEPS = (150, 300)   
+PUSH_FORCE_RANGE_N = (20.0, 80.0)  
+DUTY_EMA_ALPHA = 0.02              
+
+
+
+
+
 REWARD_WEIGHTS = {
-    "forward_velocity": 2.0,   # * clip(world v_x, -1.0, +1.0) m/s
-    "alive": 0.5,              # constant while not fallen
-    "height": -30.0,           # * (trunk z - TARGET_HEIGHT)^2, anti-crawl
-    "orientation": -2.0,       # * (g_x^2 + g_y^2), penalize tilt
-    "lateral_velocity": -1.0,  # * v_y^2 (body frame), walk straight
-    "yaw_rate": -0.5,          # * w_z^2 (body frame), walk straight
-    "abduction_posture": -0.3, # * sum(abduction q^2), anti-leg-splay
-    "air_time": 2.0,           # * sum_feet (t_air - AIR_TIME_TARGET) at
-                               #   touchdown: rewards real swings, punishes
-                               #   foot-dragging / vibrating contacts
-    "torque": -1e-4,           # * sum(actuator torque^2), energy proxy
-    "action_rate": -0.01,      # * ||a_t - a_{t-1}||^2, smoothness
-    "contact_balance": -5.0,   # * sum over mirrored pairs of squared
-                               #   contact-duty difference (EMA): fights
-                               #   one-sided loading without forbidding the
-                               #   trot's phase offset (an instantaneous
-                               #   mirror penalty would)
+    "forward_velocity": 2.0,   
+    "alive": 0.5,              
+    "height": -30.0,           
+    "orientation": -2.0,       
+    "lateral_velocity": -1.0,  
+    "yaw_rate": -0.5,          
+    "abduction_posture": -0.3, 
+    "air_time": 2.0,           
+                               
+                               
+    "torque": -1e-4,           
+    "action_rate": -0.01,      
+    "contact_balance": -5.0,   
+                               
+                               
+                               
+                               
 }
 
 FOOT_GEOM_NAMES = ("FR", "FL", "RR", "RL")
-ABDUCTION_QPOS_IDX = np.array([7, 10, 13, 16])  # hip abduction joints in qpos
+ABDUCTION_QPOS_IDX = np.array([7, 10, 13, 16])  
 
 
 class Go1WalkEnv(gym.Env):
@@ -128,10 +128,10 @@ class Go1WalkEnv(gym.Env):
         self._push_force = np.zeros(3)
         self._push_steps_left = 0
 
-    # ------------------------------------------------------------- helpers
+    
 
     def _body_frame(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Projected gravity, linear velocity, angular velocity in body frame."""
+
         quat = self.data.qpos[3:7]
         neg_quat = np.empty(4)
         mujoco.mju_negQuat(neg_quat, quat)
@@ -142,7 +142,7 @@ class Go1WalkEnv(gym.Env):
         lin_vel = np.empty(3)
         mujoco.mju_rotVecQuat(lin_vel, self.data.qvel[0:3], neg_quat)
 
-        ang_vel = self.data.qvel[3:6].copy()  # free joint: already body-frame
+        ang_vel = self.data.qvel[3:6].copy()  
         return gravity, lin_vel, ang_vel
 
     def _get_obs(self) -> np.ndarray:
@@ -161,7 +161,7 @@ class Go1WalkEnv(gym.Env):
         return self.data.qpos[2] < MIN_HEIGHT or gravity[2] > MAX_TILT_GZ
 
     def _foot_contacts(self) -> np.ndarray:
-        """Bool[4]: is each foot geom in contact with the floor."""
+
         contacts = np.zeros(4, dtype=bool)
         for i in range(self.data.ncon):
             c = self.data.contact[i]
@@ -174,11 +174,11 @@ class Go1WalkEnv(gym.Env):
         return contacts
 
     def _air_time_reward(self, contacts: np.ndarray) -> float:
-        """Accumulate swing time; score each swing when the foot touches down."""
+
         total = 0.0
         for i in range(4):
             if contacts[i]:
-                if self._foot_air[i] > 0.0:  # touchdown ends a swing
+                if self._foot_air[i] > 0.0:  
                     total += self._foot_air[i] - AIR_TIME_TARGET
                 self._foot_air[i] = 0.0
             else:
@@ -186,14 +186,14 @@ class Go1WalkEnv(gym.Env):
         return total
 
     def _contact_balance_penalty(self, contacts: np.ndarray) -> float:
-        """Squared L/R contact-duty difference for FR/FL and RR/RL pairs."""
+
         self._duty = (1 - DUTY_EMA_ALPHA) * self._duty + DUTY_EMA_ALPHA * contacts
         return float(
             (self._duty[0] - self._duty[1]) ** 2
             + (self._duty[2] - self._duty[3]) ** 2
         )
 
-    # ------------------------------------------------------------- gym API
+    
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
@@ -273,10 +273,10 @@ class Go1WalkEnv(gym.Env):
         }
         return self._get_obs(), reward, terminated, truncated, info
 
-    # ---------------------------------------------------------- utilities
+    
 
     def queue_push(self, force_xy: tuple[float, float], duration_s: float = 0.2):
-        """Apply a horizontal force (N) to the trunk for the given duration."""
+
         self._push_force = np.array([force_xy[0], force_xy[1], 0.0])
         self._push_steps_left = max(1, round(duration_s / self.model.opt.timestep))
 
@@ -293,7 +293,7 @@ class Go1WalkEnv(gym.Env):
 
 
 if __name__ == "__main__":
-    # Smoke test: API check + timed random rollout
+    
     import time
 
     from gymnasium.utils.env_checker import check_env
