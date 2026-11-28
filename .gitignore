@@ -1,0 +1,9 @@
+.venv/
+.export_venv/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.tb/
+runs/t3_v6_smoke/
+runs/t3_v6_01/tb/

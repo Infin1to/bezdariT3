@@ -1,0 +1,14 @@
+.git
+.source_quadruped_rl
+.export_venv
+__pycache__
+*.pyc
+tests/
+scripts/
+*.zip
+*.log
+
+training/
+runs/
+t3_train_curriculum_v6.py
+.source_quadruped_rl/
