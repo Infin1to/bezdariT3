@@ -32,14 +32,14 @@ import numpy as np
 
 SCENE_XML = Path(__file__).parent / "assets" / "unitree_go1" / "scene.xml"
 
-PHYSICS_STEPS_PER_CTRL = 10  
-CTRL_DT = 0.02               
-EPISODE_LENGTH = 1000        
-ACTION_SCALE = 0.3           
-TARGET_HEIGHT = 0.27         
-MIN_HEIGHT = 0.18            
-MAX_TILT_GZ = -0.6           
-AIR_TIME_TARGET = 0.2        
+PHYSICS_STEPS_PER_CTRL = 10
+CTRL_DT = 0.02
+EPISODE_LENGTH = 1000
+ACTION_SCALE = 0.3
+TARGET_HEIGHT = 0.27
+MIN_HEIGHT = 0.18
+MAX_TILT_GZ = -0.6
+AIR_TIME_TARGET = 0.2
 
 
 
@@ -50,36 +50,36 @@ OBS_NOISE_SIGMA = np.concatenate([
 ])
 
 
-PUSH_INTERVAL_STEPS = (150, 300)   
-PUSH_FORCE_RANGE_N = (20.0, 80.0)  
-DUTY_EMA_ALPHA = 0.02              
+PUSH_INTERVAL_STEPS = (150, 300)
+PUSH_FORCE_RANGE_N = (20.0, 80.0)
+DUTY_EMA_ALPHA = 0.02
 
 
 
 
 
 REWARD_WEIGHTS = {
-    "forward_velocity": 2.0,   
-    "alive": 0.5,              
-    "height": -30.0,           
-    "orientation": -2.0,       
-    "lateral_velocity": -1.0,  
-    "yaw_rate": -0.5,          
-    "abduction_posture": -0.3, 
-    "air_time": 2.0,           
-                               
-                               
-    "torque": -1e-4,           
-    "action_rate": -0.01,      
-    "contact_balance": -5.0,   
-                               
-                               
-                               
-                               
+    "forward_velocity": 2.0,
+    "alive": 0.5,
+    "height": -30.0,
+    "orientation": -2.0,
+    "lateral_velocity": -1.0,
+    "yaw_rate": -0.5,
+    "abduction_posture": -0.3,
+    "air_time": 2.0,
+
+
+    "torque": -1e-4,
+    "action_rate": -0.01,
+    "contact_balance": -5.0,
+
+
+
+
 }
 
 FOOT_GEOM_NAMES = ("FR", "FL", "RR", "RL")
-ABDUCTION_QPOS_IDX = np.array([7, 10, 13, 16])  
+ABDUCTION_QPOS_IDX = np.array([7, 10, 13, 16])
 
 
 class Go1WalkEnv(gym.Env):
@@ -128,7 +128,7 @@ class Go1WalkEnv(gym.Env):
         self._push_force = np.zeros(3)
         self._push_steps_left = 0
 
-    
+
 
     def _body_frame(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
@@ -142,7 +142,7 @@ class Go1WalkEnv(gym.Env):
         lin_vel = np.empty(3)
         mujoco.mju_rotVecQuat(lin_vel, self.data.qvel[0:3], neg_quat)
 
-        ang_vel = self.data.qvel[3:6].copy()  
+        ang_vel = self.data.qvel[3:6].copy()
         return gravity, lin_vel, ang_vel
 
     def _get_obs(self) -> np.ndarray:
@@ -178,7 +178,7 @@ class Go1WalkEnv(gym.Env):
         total = 0.0
         for i in range(4):
             if contacts[i]:
-                if self._foot_air[i] > 0.0:  
+                if self._foot_air[i] > 0.0:
                     total += self._foot_air[i] - AIR_TIME_TARGET
                 self._foot_air[i] = 0.0
             else:
@@ -193,7 +193,7 @@ class Go1WalkEnv(gym.Env):
             + (self._duty[2] - self._duty[3]) ** 2
         )
 
-    
+
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
@@ -273,7 +273,7 @@ class Go1WalkEnv(gym.Env):
         }
         return self._get_obs(), reward, terminated, truncated, info
 
-    
+
 
     def queue_push(self, force_xy: tuple[float, float], duration_s: float = 0.2):
 
@@ -293,7 +293,7 @@ class Go1WalkEnv(gym.Env):
 
 
 if __name__ == "__main__":
-    
+
     import time
 
     from gymnasium.utils.env_checker import check_env
